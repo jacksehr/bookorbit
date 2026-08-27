@@ -33,6 +33,13 @@ package.loaded["bookorbit_sweep"] = {
 
 package.path = "koreader-plugin/bookorbit.koplugin/?.lua;" .. package.path
 
+local flushes = 0
+G_reader_settings = {
+    flush = function()
+        flushes = flushes + 1
+    end,
+}
+
 local MainMenu = require("bookorbit_main_menu")
 
 local function assertEqual(actual, expected, label)
@@ -77,6 +84,7 @@ local function newPlugin(logged_in)
             auto_sync = true,
             annotation_sync = true,
             skip_sync_when_offline = false,
+            catalog_dashboard_offline_mode = false,
             sync_forward = 1,
             sync_backward = 1,
         },
@@ -139,6 +147,14 @@ assertEqual(hasItem(file_manager_settings.sub_item_table, "Sync"), true, "file m
 assertEqual(hasItem(file_manager_settings.sub_item_table, "Plugin"), true, "file manager settings has plugin group")
 local file_manager_dashboard_settings = findItem(file_manager_settings.sub_item_table, "Dashboard")
 assertEqual(hasItem(file_manager_dashboard_settings.sub_item_table, "Open dashboard on startup (Off)"), true, "file manager dashboard settings has startup option")
+local offline_dashboard = findItem(file_manager_dashboard_settings.sub_item_table, "Use cached dashboard when offline")
+assertEqual(offline_dashboard ~= nil, true, "file manager dashboard settings has cached offline toggle")
+assertEqual(offline_dashboard.checked_func(), false, "cached offline mode defaults off")
+assertEqual(offline_dashboard.help_text:find("without requesting Wi-Fi", 1, true) ~= nil, true, "cached offline help explains connectivity")
+assertEqual(offline_dashboard.help_text:find("independent", 1, true) ~= nil, true, "cached offline help separates sync skipping")
+offline_dashboard.callback()
+assertEqual(offline_dashboard.checked_func(), true, "cached offline toggle updates the setting")
+assertEqual(flushes, 1, "cached offline toggle persists immediately")
 assertEqual(hasItem(file_manager_dashboard_settings.sub_item_table, "Section 1 (Stats)"), true, "file manager dashboard settings has slot 1")
 assertEqual(hasItem(file_manager_dashboard_settings.sub_item_table, "Section 2 (Continue reading)"), true, "file manager dashboard settings has slot 2")
 assertEqual(hasItem(file_manager_dashboard_settings.sub_item_table, "Section 3 (Discover)"), true, "file manager dashboard settings has slot 3")
@@ -168,6 +184,7 @@ assertEqual(hasItem(dashboard_items, "Account & setup"), true, "dashboard mirror
 local dashboard_settings = findItem(dashboard_items, "Settings")
 local dashboard_dashboard_settings = findItem(dashboard_settings.sub_item_table, "Dashboard")
 assertEqual(hasItem(dashboard_dashboard_settings.sub_item_table, "Open dashboard on startup (Off)"), true, "dashboard settings has startup option")
+assertEqual(findItem(dashboard_dashboard_settings.sub_item_table, "Use cached dashboard when offline").checked_func(), true, "dashboard menu shows the persisted cached offline setting")
 assertEqual(hasItem(dashboard_dashboard_settings.sub_item_table, "Section 1 (Stats)"), true, "dashboard settings has slot 1")
 assertEqual(hasItem(dashboard_dashboard_settings.sub_item_table, "Section 2 (Continue reading)"), true, "dashboard settings has slot 2")
 assertEqual(hasItem(dashboard_dashboard_settings.sub_item_table, "Section 3 (Discover)"), true, "dashboard settings has slot 3")
@@ -208,6 +225,7 @@ assertEqual(hasItem(settings.sub_item_table, "Sync"), true, "reader settings has
 assertEqual(hasItem(settings.sub_item_table, "Plugin"), true, "reader settings has plugin group")
 local reader_dashboard_settings = findItem(settings.sub_item_table, "Dashboard")
 assertEqual(hasItem(reader_dashboard_settings.sub_item_table, "Open dashboard on startup (Off)"), true, "reader dashboard settings has startup option")
+assertEqual(findItem(reader_dashboard_settings.sub_item_table, "Use cached dashboard when offline").checked_func(), true, "reader menu shows the persisted cached offline setting")
 local sync_settings = findItem(settings.sub_item_table, "Sync")
 assertEqual(hasItem(sync_settings.sub_item_table, "Auto sync current book"), false, "reader sync settings excludes top-level auto sync")
 assertEqual(hasItem(sync_settings.sub_item_table, "Two-way highlights & bookmarks"), true, "sync settings has the two-way toggle")

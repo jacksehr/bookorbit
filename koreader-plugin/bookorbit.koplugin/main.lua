@@ -48,7 +48,7 @@ local BookOrbitProgressSync = require("bookorbit_progress_sync")
 local BookOrbitSweep = require("bookorbit_sweep")
 local BookOrbitUpdater = require("bookorbit_updater")
 
-local PLUGIN_VERSION = "1.5.0"
+local PLUGIN_VERSION = "1.5.1"
 
 local SYNC_STRATEGY = {
     PROMPT = 1,
@@ -111,6 +111,7 @@ BookOrbit.default_settings = {
     catalog_mosaic_show_titles = false,
     catalog_recent_searches = {},
     catalog_auto_open = "off",
+    catalog_dashboard_offline_mode = false,
     catalog_dashboard_cache = nil,
     catalog_detail_cache = nil,
     update_check_last_at = 0,
@@ -838,22 +839,21 @@ function BookOrbit:requestManualBookSync(snap)
 end
 
 function BookOrbit:onStart()
-    if PluginShare.bookorbit_auto_open_done then return end
+    local first_instance = not PluginShare.bookorbit_auto_open_done
     PluginShare.bookorbit_auto_open_done = true
-
-    local mode = self.settings.catalog_auto_open or "off"
-    if mode == "off" then return end
     UIManager:scheduleIn(1.2, function()
-        self:maybeAutoOpenCatalog(mode)
+        self:maybeAutoOpenCatalog(first_instance)
     end)
 end
 
-function BookOrbit:maybeAutoOpenCatalog(mode)
+function BookOrbit:maybeAutoOpenCatalog(first_instance)
+    local mode = self.settings.catalog_auto_open or "off"
     if mode ~= "filemanager" and mode ~= "always" then return end
     if self.provision_applied then return end
     if not self:isLoggedIn() then return end
     if self.catalog_browser ~= nil then return end
-    if mode == "filemanager" and not (self.ui and self.ui.file_chooser ~= nil) then
+    local is_file_manager = self.ui and self.ui.file_chooser ~= nil
+    if not is_file_manager and (mode ~= "always" or not first_instance) then
         return
     end
     self:browseCatalog(true)
@@ -1116,6 +1116,9 @@ function BookOrbit:browseCatalog(allow_offline)
         return
     end
 
+    if allow_offline == nil then
+        allow_offline = self.settings.catalog_dashboard_offline_mode == true
+    end
     if allow_offline then
         self:openCatalogBrowser(true)
     else
@@ -1255,7 +1258,7 @@ function BookOrbit:onBookOrbitSyncNow()
 end
 
 function BookOrbit:onBookOrbitOpenDashboard()
-    self:browseCatalog(false)
+    self:browseCatalog()
 end
 
 function BookOrbit:onBookOrbitToggleAutoSync(toggle, from_menu)

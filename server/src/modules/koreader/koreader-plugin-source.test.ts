@@ -87,6 +87,54 @@ describe('KOReader plugin update source wiring', () => {
     expect(syncSettingsBlock).not.toContain('text = _("Sync all books now")');
   });
 
+  it('keeps cached dashboard mode opt-in across explicit and automatic opens', async () => {
+    const main = await readPluginFile('main.lua');
+    const menu = await readPluginFile('bookorbit_main_menu.lua');
+    const catalog = await readPluginFile('bookorbit_catalog.lua');
+    const download = await readPluginFile('bookorbit_catalog_download.lua');
+    const dashboardSettingsBlock = menu.slice(
+      menu.indexOf('function MainMenu:dashboardSettingsMenu'),
+      menu.indexOf('function MainMenu:syncSettingsMenu'),
+    );
+    const browseBlock = main.slice(main.indexOf('function BookOrbit:browseCatalog'), main.indexOf('-- Manual sync triggers'));
+    const autoOpenBlock = main.slice(main.indexOf('function BookOrbit:onStart'), main.indexOf('local function promptLogin'));
+    const resumePathBlock = catalog.slice(
+      catalog.indexOf('function BookOrbitCatalog:dashboardResumePath'),
+      catalog.indexOf('function BookOrbitCatalog:onDeviceFilePath'),
+    );
+    const dashboardSelectBlock = catalog.slice(
+      catalog.indexOf('elseif item.kind == "dashboard-book"'),
+      catalog.indexOf('elseif item.kind == "dashboard-highlight"'),
+    );
+    const openFileBlock = download.slice(
+      download.indexOf('function Catalog:openDownloadedFile'),
+      download.indexOf('\n    end\nend\n\nreturn CatalogDownload'),
+    );
+
+    expect(main).toContain('catalog_dashboard_offline_mode = false');
+    expect(dashboardSettingsBlock).toContain('text = _("Use cached dashboard when offline")');
+    expect(dashboardSettingsBlock).toContain('self.settings.catalog_dashboard_offline_mode == true');
+    expect(dashboardSettingsBlock).toContain('without requesting Wi-Fi');
+    expect(dashboardSettingsBlock).toContain('Online opens still refresh from BookOrbit');
+    expect(dashboardSettingsBlock).toContain('later File Manager visits reopen it');
+    expect(dashboardSettingsBlock).toContain('independent of "Skip auto-sync when offline"');
+    expect(dashboardSettingsBlock).toContain('Post-open sync and actions that need the server');
+    expect(browseBlock).toContain('if allow_offline == nil then');
+    expect(browseBlock).toContain('allow_offline = self.settings.catalog_dashboard_offline_mode == true');
+    expect(browseBlock).toContain('NetworkMgr:runWhenConnected');
+    expect(main).toContain('function BookOrbit:onBookOrbitOpenDashboard()\n    self:browseCatalog()');
+    expect(autoOpenBlock).toContain('local first_instance = not PluginShare.bookorbit_auto_open_done');
+    expect(autoOpenBlock).toContain('local is_file_manager = self.ui and self.ui.file_chooser ~= nil');
+    expect(autoOpenBlock).toContain('if not is_file_manager and (mode ~= "always" or not first_instance) then');
+    expect(autoOpenBlock).toContain('self:browseCatalog(true)');
+
+    expect(resumePathBlock).toContain('self.on_device[book.id]');
+    expect(resumePathBlock).not.toContain('progressPercentage');
+    expect(dashboardSelectBlock).toContain('self:openDownloadedFile(resume_path)');
+    expect(openFileBlock).toContain('self._manager.ui:switchDocument(local_path)');
+    expect(openFileBlock).toContain('self._manager.ui:openFile(local_path)');
+  });
+
   it('renders the canonical account reading streak on the device dashboard', async () => {
     const dashboard = await readPluginFile('bookorbit_catalog_dashboard.lua');
     const catalogUtil = await readPluginFile('bookorbit_catalog_util.lua');

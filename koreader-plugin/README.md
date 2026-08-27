@@ -30,13 +30,15 @@ Re-downloading later (e.g. after changing your password or server address) and r
 
 1. Tools > BookOrbit > "Auto sync current book" to sync the open book automatically. Leave the stock "Progress sync" plugin unconfigured to avoid double syncing.
 2. Optional: Settings > Sync > "Periodically sync every # pages" (default 10, 0 disables mid-session pushes).
-3. Optional: Settings > Dashboard > "Open dashboard on startup".
+3. Optional: Settings > Dashboard > "Open dashboard on startup". Enable "Use cached dashboard when offline" to let Tools menu, gesture, and automatic File Manager opens use cached content without requesting Wi-Fi.
 4. Optional: Settings > Dashboard > Section 1-4 - pick each dashboard section's source: Stats, Continue reading, Discover, Browse, Highlight of the day, Recently added, In progress, Want to read, Up next in series, or a pick from the Libraries/Authors/Series/Collections/SmartScopes catalogs. Want to read and Up next in series need a server new enough to advertise the section capability; against an older server they render empty and stop being offered. "Tap Continue reading to open the book" (on by default) resumes an on-device book in one tap; hold for its actions.
 5. Optional: assign "BookOrbit: sync this book" / "sync all books" to gestures.
 
 The plugin manages `settings/reader_menu_order.lua` and `settings/filemanager_menu_order.lua` to keep its menu entry pinned below Calibre across updates; delete those files to reset your menu order.
 
 From the dashboard menu, the plugin update check is top-level; from the Tools menu, it lives under Settings > Plugin.
+
+Cached dashboard mode does not enable automatic opening by itself. When automatic opening is configured, each later File Manager visit reopens the dashboard, while later Reader instances do not. Connected opens still refresh the cache. Cached progress is display-only: tapping an on-device Continue reading entry opens its current local file and KOReader restores the local document position. Post-open sync and server-backed actions keep their normal connectivity behavior, independently of "Skip auto-sync when offline".
 
 ## How syncing works
 

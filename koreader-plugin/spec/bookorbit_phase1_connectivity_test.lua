@@ -23,6 +23,40 @@ end
 local main = sources[1]
 assert(main:find("skip_sync_when_offline = false", 1, true),
     "Phase 1 must preserve the existing offline default")
+assert(main:find("catalog_dashboard_offline_mode = false", 1, true),
+    "cached dashboard mode must remain opt-in")
+
+local browse_handler = assert(main:match(
+    "function BookOrbit:browseCatalog%(allow_offline%)%s*(.-)%s*%-%- Manual sync triggers"))
+assert(browse_handler:find("allow_offline = self.settings.catalog_dashboard_offline_mode == true", 1, true),
+    "explicit dashboard opens must derive offline tolerance from the setting")
+assert(browse_handler:find("NetworkMgr:runWhenConnected", 1, true),
+    "cached mode off must preserve the connected gate")
+
+local start_handler = assert(main:match(
+    "function BookOrbit:onStart%(%)%s*(.-)%s*function BookOrbit:maybeAutoOpenCatalog"))
+assert(start_handler:find("local first_instance = not PluginShare.bookorbit_auto_open_done", 1, true),
+    "startup must distinguish the first plugin instance")
+assert(start_handler:find("UIManager:scheduleIn", 1, true),
+    "File Manager detection must remain delayed until its layout exists")
+
+local auto_open_handler = assert(main:match(
+    "function BookOrbit:maybeAutoOpenCatalog%(first_instance%)%s*(.-)%s*local function promptLogin"))
+assert(auto_open_handler:find('mode ~= "filemanager" and mode ~= "always"', 1, true),
+    "off mode must never auto-open")
+assert(auto_open_handler:find("local is_file_manager = self.ui and self.ui.file_chooser ~= nil", 1, true),
+    "auto-open must detect File Manager after the delay")
+assert(auto_open_handler:find('not is_file_manager and (mode ~= "always" or not first_instance)', 1, true),
+    "repeat Reader instances must not auto-open")
+assert(auto_open_handler:find("self:browseCatalog(true)", 1, true),
+    "startup opens must remain offline-tolerant")
+
+local dispatcher_handler = assert(main:match(
+    "function BookOrbit:onBookOrbitOpenDashboard%(%)%s*(.-)%s*function BookOrbit:onBookOrbitToggleAutoSync"))
+assert(dispatcher_handler:find("self:browseCatalog()", 1, true),
+    "dispatcher opens must use the setting-controlled default")
+assert(not dispatcher_handler:find("self:browseCatalog(false)", 1, true),
+    "dispatcher opens must not force the connected gate")
 local close_handler = assert(main:match(
     "function BookOrbit:_onCloseDocument%(%)%s*(.-)%s*function BookOrbit:_onPageUpdate"))
 local suspend_handler = assert(main:match(

@@ -398,6 +398,17 @@ function MainMenu:dashboardSettingsMenu(catalog)
             sub_item_table = self:catalogAutoOpenMenu(),
         },
         {
+            text = _("Use cached dashboard when offline"),
+            checked_func = function()
+                return self.settings.catalog_dashboard_offline_mode == true
+            end,
+            help_text = _([[When enabled, opening the dashboard while offline uses its cache without requesting Wi-Fi. Online opens still refresh from BookOrbit. If automatic opening is configured, later File Manager visits reopen it. This is independent of "Skip auto-sync when offline". Post-open sync and actions that need the server keep their normal connectivity behavior.]]),
+            callback = function()
+                self.settings.catalog_dashboard_offline_mode = self.settings.catalog_dashboard_offline_mode ~= true
+                G_reader_settings:flush()
+            end,
+        },
+        {
             text = _("Tap Continue reading to open the book"),
             checked_func = function()
                 return self.settings.catalog_dashboard_tap_resumes ~= false
